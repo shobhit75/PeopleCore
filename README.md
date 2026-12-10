@@ -14,6 +14,8 @@ PeopleCore is an HRMS / workforce-management learning project for employee lifec
 - [Advanced architecture](docs/advanced-architecture.md)
 - [Advanced skills implementation status](docs/advanced-skills-status.md)
 - [Initial threat model](docs/threat-model.md)
+- [AI, MCP and LangGraph integration contract](docs/ai-agent-integration.md)
+- [Database performance and isolation](docs/database-performance-and-isolation.md)
 - [WCAG and design-system standard](docs/wcag-and-design-system.md)
 
 ## Start here
