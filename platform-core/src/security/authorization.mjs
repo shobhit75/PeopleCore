@@ -11,7 +11,7 @@ export function canAccess({ actor, action, resource }) {
   if (!grants) return false;
   if (grants.has("*") || grants.has(action)) return true;
   if (["profile:read:self", "leave:read:self", "payslip:read:self"].includes(action)) return resource?.employeeId === actor.id;
-  if (action.endsWith(":team")) return actor.role === "manager" && actor.directReportIds?.includes(resource?.employeeId) === true;
+  if (action.endsWith(":team")) return actor.role === "manager" && grants.has(action) && actor.directReportIds?.includes(resource?.employeeId) === true;
   return false;
 }
 export function assertAccess(context) {
