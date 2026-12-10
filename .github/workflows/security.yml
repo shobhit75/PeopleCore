@@ -9,6 +9,11 @@ on:
       - "platform-core/**"
       - ".github/workflows/security.yml"
   workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Authorized staging URL for DAST"
+        required: false
+        type: string
 permissions:
   contents: read
   security-events: write
@@ -34,15 +39,18 @@ jobs:
           artifact-name: peoplecore-platform-core-sbom
   dast-staging:
     name: Optional staging DAST
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.target_url != ''
     runs-on: ubuntu-latest
     steps:
-      - name: Require an explicitly supplied staging target
+      - name: Validate target URL
         env:
           TARGET_URL: ${{ inputs.target_url }}
         run: |
-          if [ -z "$TARGET_URL" ]; then
-            echo "Set target_url to an authorized staging URL."
-            exit 1
-          fi
-          echo "DAST target configured: $TARGET_URL"
+          case "$TARGET_URL" in
+            https://*) echo "HTTPS staging target accepted." ;;
+            *) echo "Provide an authorized HTTPS staging URL."; exit 1 ;;
+          esac
+      - name: Run OWASP ZAP baseline against staging
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ inputs.target_url }}
