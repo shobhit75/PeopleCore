@@ -1,13 +1,10 @@
 import { assertAccess } from "../security/authorization.mjs";
-/**
- * Ports: idempotency.run(key, callback); transaction.run(callback(tx));
- * tx.leaveRequests.getForUpdate/save; tx.outbox.append.
- * The production adapter must enforce atomic DB transactions and unique keys.
- */
+/** Ports: idempotency.run, transaction.run, leaveRequests.getForUpdate/save, outbox.append. */
 export async function approveLeave(command, ports) {
   const { actor, requestId, idempotencyKey, note = "" } = command;
   if (!requestId || !idempotencyKey) throw new TypeError("requestId and idempotencyKey are required");
-  assertAccess({ actor, action: "leave:approve:team", resource: { employeeId: command.employeeId } });
+  const action = actor?.role === "hr" || actor?.role === "admin" ? "leave:approve" : "leave:approve:team";
+  assertAccess({ actor, action, resource: { employeeId: command.employeeId } });
   return ports.idempotency.run("leave-approve:" + idempotencyKey, () =>
     ports.transaction.run(async tx => {
       const request = await tx.leaveRequests.getForUpdate(requestId);
