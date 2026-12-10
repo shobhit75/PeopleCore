@@ -9,9 +9,10 @@ export function canAccess({ actor, action, resource }) {
   if (!actor?.id || !actor.role || !action) return false;
   const grants = permissions[actor.role];
   if (!grants) return false;
-  if (grants.has("*") || grants.has(action)) return true;
-  if (["profile:read:self", "leave:read:self", "payslip:read:self"].includes(action)) return resource?.employeeId === actor.id;
+  if (grants.has("*")) return true;
   if (action.endsWith(":team")) return actor.role === "manager" && grants.has(action) && actor.directReportIds?.includes(resource?.employeeId) === true;
+  if (grants.has(action)) return true;
+  if (["profile:read:self", "leave:read:self", "payslip:read:self"].includes(action)) return resource?.employeeId === actor.id;
   return false;
 }
 export function assertAccess(context) {
