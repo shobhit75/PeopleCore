@@ -57,6 +57,11 @@ test("ETL detects duplicates and records lineage status", () => {
   assert.equal(quality.valid, false);
   assert.equal(createLineageRecord({ pipeline: "import", source: "csv", destination: "employees", codeVersion: "abc", quality }).qualityStatus, "failed");
 });
+test("ETL email validation is bounded and rejects malformed input", () => {
+  assert.equal(validateEmployeeBatch([{ employeeId: "e1", email: "person@example.com" }]).valid, true);
+  assert.equal(validateEmployeeBatch([{ employeeId: "e2", email: "bad@@example.com" }]).errors[0].code, "INVALID_FORMAT");
+  assert.equal(validateEmployeeBatch([{ employeeId: "e3", email: "a".repeat(20000) + "@example.com" }]).errors[0].code, "INVALID_FORMAT");
+});
 test("logger redacts sensitive nested fields", () => {
   const records = []; createLogger({ sink: row => records.push(row) }).info("event", { salary: "secret", nested: { token: "abc" } });
   assert.equal(records[0].salary, "[REDACTED]"); assert.equal(records[0].nested.token, "[REDACTED]");
