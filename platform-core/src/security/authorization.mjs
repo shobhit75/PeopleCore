@@ -10,10 +10,9 @@ export function canAccess({ actor, action, resource }) {
   const grants = permissions[actor.role];
   if (!grants) return false;
   if (grants.has("*")) return true;
+  if (["profile:read:self", "leave:read:self", "payslip:read:self"].includes(action)) return grants.has(action) && resource?.employeeId === actor.id;
   if (action.endsWith(":team")) return actor.role === "manager" && grants.has(action) && actor.directReportIds?.includes(resource?.employeeId) === true;
-  if (grants.has(action)) return true;
-  if (["profile:read:self", "leave:read:self", "payslip:read:self"].includes(action)) return resource?.employeeId === actor.id;
-  return false;
+  return grants.has(action);
 }
 export function assertAccess(context) {
   if (!canAccess(context)) throw Object.assign(new Error("Forbidden: actor is not authorized for this resource"), { code: "FORBIDDEN" });
