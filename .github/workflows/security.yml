@@ -54,3 +54,18 @@ jobs:
         uses: zaproxy/action-baseline@v0.14.0
         with:
           target: ${{ inputs.target_url }}
+
+  dependency-scan:
+    name: Trivy filesystem and dependency scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan source and configuration
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: ./platform-core
+          scanners: vuln,misconfig,secret
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
