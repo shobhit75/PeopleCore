@@ -23,4 +23,6 @@ This status describes artifacts added on branch feature/peoplecore-advanced-foun
 
 - Node built-in test suite under platform-core/test.
 - CI workflow runs npm test with Node 22.
-- The suite has been authored but must be confirmed by a completed GitHub Actions run before being marked verified.
+- Node 22 GitHub Actions run passed on commit fec9bac1e9e358ebbe88724fc7a81f4e36a7f6c1 (Platform Core run 48633962322).
+- Local Node 22 run also passed all 12 tests.
+- CodeQL analysis is still running; SBOM generation step completed successfully. Staging DAST was skipped because no authorized target URL was supplied.
