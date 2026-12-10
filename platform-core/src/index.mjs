@@ -6,5 +6,7 @@ export * from "./reliability/outbox.mjs";
 export * from "./reliability/circuit-breaker.mjs";
 export * from "./reliability/saga.mjs";
 export * from "./ai/retrieval.mjs";
+export * from "./ai/tool-registry.mjs";
 export * from "./data/quality.mjs";
 export * from "./observability/telemetry.mjs";
+export * from "./frontend/optimistic.mjs";
