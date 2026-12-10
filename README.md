@@ -8,6 +8,14 @@ PeopleCore is an HRMS / workforce-management learning project for employee lifec
 - `docs/skills-roadmap.md` — complete required and complementary engineering skill roadmap.
 - `docs/baseline-audit.md` — static audit of the source archive and prioritized implementation gaps.
 
+## Advanced implementation
+
+- [Executable platform core](platform-core/README.md)
+- [Advanced architecture](docs/advanced-architecture.md)
+- [Advanced skills implementation status](docs/advanced-skills-status.md)
+- [Initial threat model](docs/threat-model.md)
+- [WCAG and design-system standard](docs/wcag-and-design-system.md)
+
 ## Start here
 
 1. Read [the skills roadmap](docs/skills-roadmap.md).
