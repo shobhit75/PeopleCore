@@ -4,7 +4,7 @@ import { parseInr, formatInr, calculatePayroll, canAccess, projectEmployee, appr
 
 test("money parses exact paise and rejects invalid input", () => {
   assert.equal(parseInr("184265.50"), 18426550n);
-  assert.equal(formatInr(18426550n), "184265.50");
+  assert.equal(formatInr(18426550n), "1,84,265.50");
   assert.throws(() => parseInr("1.239"));
   assert.throws(() => parseInr(12.5));
 });
