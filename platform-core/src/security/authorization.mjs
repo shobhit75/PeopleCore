@@ -10,7 +10,7 @@ export function canAccess({ actor, action, resource }) {
   const grants = permissions[actor.role];
   if (!grants) return false;
   if (grants.has("*")) return true;
-  if (["profile:read:self", "leave:read:self", "payslip:read:self"].includes(action)) return grants.has(action) && resource?.employeeId === actor.id;
+  if (["profile:read:self", "leave:create:self", "leave:read:self", "payslip:read:self"].includes(action)) return grants.has(action) && resource?.employeeId === actor.id;
   if (action.endsWith(":team")) return actor.role === "manager" && grants.has(action) && actor.directReportIds?.includes(resource?.employeeId) === true;
   return grants.has(action);
 }
