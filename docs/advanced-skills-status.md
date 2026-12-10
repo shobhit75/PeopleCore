@@ -7,8 +7,8 @@ This status describes artifacts added on branch feature/peoplecore-advanced-foun
 | Area | Implemented in this branch | Remaining integration/evidence |
 |---|---|---|
 | Enterprise architecture | DDD bounded-context map, Clean Architecture ports, CQRS leave command, ADR | Refactor existing tRPC routes to call use cases; persist aggregates |
-| Database engineering | PostgreSQL reference schema, tenant RLS policies, indexes, query-plan examples, pgvector table | Not applied; archive still uses MySQL/Drizzle; benchmark with real synthetic dataset; add partitioning only after measured need |
-| Security | Resource-level policy helper, safe employee projection, threat model, CodeQL workflow, optional gated ZAP DAST | Wire to verified session and every route; SAST/DAST results pending; complete OWASP API review |
+| Database engineering | PostgreSQL reference schema, tenant RLS policies, indexes, query-plan and partitioning examples, pgvector table | Not applied; archive still uses MySQL/Drizzle; benchmark with real synthetic dataset; add partitioning only after measured need |
+| Security | Resource-level policy helper, safe employee projection, threat model, CodeQL and Trivy workflows, optional gated ZAP DAST | Wire to verified session and every route; SAST/DAST results pending; complete OWASP API review |
 | Backend reliability | Transaction/idempotency/outbox ports and dispatcher | Durable database adapters, atomic claim/lease, consumer dedupe and concurrency tests |
 | Distributed systems | Circuit breaker, compensating saga runner, dead-letter path | Persist saga checkpoints, add worker/queue adapter, prove recovery under process restart |
 | Frontend engineering | Optimistic mutation rollback helper, WCAG 2.2 AA and design-system criteria | Integrate into existing React pages; axe and keyboard/screen-reader evidence |
@@ -25,4 +25,4 @@ This status describes artifacts added on branch feature/peoplecore-advanced-foun
 - CI workflow runs npm test with Node 22.
 - Node 22 GitHub Actions run passed on commit fec9bac1e9e358ebbe88724fc7a81f4e36a7f6c1 (Platform Core run 48633962322).
 - Local Node 22 run also passed all 12 tests.
-- CodeQL analysis is still running; SBOM generation step completed successfully. Staging DAST was skipped because no authorized target URL was supplied.
+- CodeQL analysis was still running at the last check; SBOM generation completed successfully. Trivy scanning was added afterward and is pending. Staging DAST was skipped because no authorized target URL was supplied.
