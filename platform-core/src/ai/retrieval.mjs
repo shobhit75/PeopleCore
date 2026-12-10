@@ -4,9 +4,9 @@ export function filterAuthorizedChunks(chunks, actor) {
     (!chunk.employeeId || chunk.employeeId === actor?.id || ["hr", "admin"].includes(actor?.role)));
 }
 export function rerankByQueryOverlap(query, chunks) {
-  const terms = new Set(String(query).toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter(Boolean));
+  const terms = new Set(String(query).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean));
   return chunks.map(chunk => {
-    const words = String(chunk.text ?? "").toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter(Boolean);
+    const words = String(chunk.text ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     return { ...chunk, rerankScore: terms.size ? words.filter(word => terms.has(word)).length / terms.size : 0 };
   }).sort((a, b) => b.rerankScore - a.rerankScore);
 }
