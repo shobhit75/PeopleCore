@@ -71,3 +71,34 @@ CREATE POLICY leave_tenant_isolation ON leave_requests
  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 
 -- Add HNSW/IVFFlat only after selecting embeddings and measuring recall/latency.
+
+ALTER TABLE departments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE departments FORCE ROW LEVEL SECURITY;
+CREATE POLICY departments_tenant_isolation ON departments
+ USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+ WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+ALTER TABLE payroll_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payroll_runs FORCE ROW LEVEL SECURITY;
+CREATE POLICY payroll_tenant_isolation ON payroll_runs
+ USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+ WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+ALTER TABLE outbox_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE outbox_events FORCE ROW LEVEL SECURITY;
+CREATE POLICY outbox_tenant_isolation ON outbox_events
+ USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+ WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+ALTER TABLE idempotency_keys ENABLE ROW LEVEL SECURITY;
+ALTER TABLE idempotency_keys FORCE ROW LEVEL SECURITY;
+CREATE POLICY idempotency_tenant_isolation ON idempotency_keys
+ USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+ WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_log FORCE ROW LEVEL SECURITY;
+CREATE POLICY audit_tenant_isolation ON audit_log
+ USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+ WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+ALTER TABLE policy_chunks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE policy_chunks FORCE ROW LEVEL SECURITY;
+CREATE POLICY policy_chunks_tenant_isolation ON policy_chunks
+ USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+ WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
