@@ -1,0 +1,48 @@
+name: Security Checks
+on:
+  push:
+    paths:
+      - "platform-core/**"
+      - ".github/workflows/security.yml"
+  pull_request:
+    paths:
+      - "platform-core/**"
+      - ".github/workflows/security.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  codeql:
+    name: CodeQL static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3
+  sbom:
+    name: Generate source SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anchore/sbom-action@v0
+        with:
+          path: ./platform-core
+          format: cyclonedx-json
+          artifact-name: peoplecore-platform-core-sbom
+  dast-staging:
+    name: Optional staging DAST
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require an explicitly supplied staging target
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+        run: |
+          if [ -z "$TARGET_URL" ]; then
+            echo "Set target_url to an authorized staging URL."
+            exit 1
+          fi
+          echo "DAST target configured: $TARGET_URL"
