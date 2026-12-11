@@ -6,7 +6,11 @@ This status describes artifacts added on branch feature/peoplecore-advanced-foun
 
 ## Verified repository baseline
 
-- The original `peoplecore.zip` archive from the repository's `main` branch was safely extracted to `peoplecore-original/` on this feature branch.
+- The original `peoplecore.zip` archive from the repository's `main` branch was safely extracted to `peoplecore-original/` on this feature branch. The archive and the one-shot extraction workflow were later removed from this branch; the archive remains in `main`.
+- The tRPC `peoplecore` procedures now require a signed-in user, derive the effective persona on the server (non-admin accounts are limited to `Employee`), enforce per-action role checks, and scope demo state per user. This is still demo data and in-memory state, not an HR role model or persistence.
+- The leave-approval command now emits outbox events that match the `outbox_events` schema (uuid event ids, tenant, aggregate type) and passes a request hash to the idempotency port so a reused key with a different payload is rejected. The reference `leave_requests` table gained `approved_at` and `approval_note`.
+- The security workflow now also runs Trivy and generates an SBOM for `peoplecore-original/` (including its pnpm lockfile).
+- These changes were made without running the test suites; run `pnpm check`/`pnpm test` in `peoplecore-original` and `npm test` in `platform-core` (or let CI do it) before relying on them.
 - The original application is React 19 + Vite + Express + tRPC + Drizzle ORM with MySQL2. It is not a Next.js/Express REST/PostgreSQL/FastAPI/Redis implementation yet.
 - The original UI and `server/routers.ts` use synthetic employee/payroll data. Leave/attendance/payroll action state is held in process memory; the only original Drizzle table is the authentication `users` table.
 - A new GitHub Actions workflow runs the original application's locked install, TypeScript check, Vitest suite, and production build. All four steps passed in run 48732169111.

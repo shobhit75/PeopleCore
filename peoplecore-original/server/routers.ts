@@ -1,11 +1,34 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 
 const roleSchema = z.enum(["HR officer", "Manager", "Payroll specialist", "Employee"]);
 const actionSchema = z.enum(["approveLeave", "reviewAttendance", "openPayroll", "askAssistant"]);
+
+type DemoRole = z.infer<typeof roleSchema>;
+type DemoAction = z.infer<typeof actionSchema>;
+
+/**
+ * The client-supplied role is only a *request*. Until an HR-role mapping exists
+ * in the database, the only server-trusted signal is the account role:
+ * admins may preview any persona; every other account is limited to "Employee".
+ */
+function resolveRole(accountRole: "user" | "admin", requested?: DemoRole): DemoRole {
+  if (accountRole === "admin") return requested ?? "HR officer";
+  return "Employee";
+}
+
+const ACTION_ROLES: Record<DemoAction, readonly DemoRole[]> = {
+  approveLeave: ["HR officer", "Manager"],
+  reviewAttendance: ["HR officer", "Manager"],
+  openPayroll: ["HR officer", "Payroll specialist"],
+  askAssistant: ["HR officer", "Manager", "Payroll specialist", "Employee"],
+};
+
+const PAYROLL_ROLES: readonly DemoRole[] = ["HR officer", "Payroll specialist"];
 
 const employees = [
   { id: "EMP-1048", name: "Aarav Mehta", initials: "AM", department: "Engineering", title: "Senior Product Engineer", manager: "Maya Chen", status: "Active", location: "Bengaluru", joined: "12 Mar 2022", accent: "coral" },
@@ -22,9 +45,18 @@ const auditSeed = [
   { id: "AUD-3374", actor: "Priya Nair", action: "Uploaded onboarding document", target: "Kabir Shah · PAN masked", time: "1 hr ago", tone: "neutral" },
 ];
 
-let leaveApproved = false;
-let attendanceReviewed = false;
-let payrollOpened = false;
+// Process-local demo state, scoped per signed-in user so one user's actions
+// are not visible to (or applied for) anyone else. Still not durable.
+type DemoState = { leaveApproved: boolean; attendanceReviewed: boolean; payrollOpened: boolean };
+const demoStates = new Map<number, DemoState>();
+function getDemoState(userId: number): DemoState {
+  let state = demoStates.get(userId);
+  if (!state) {
+    state = { leaveApproved: false, attendanceReviewed: false, payrollOpened: false };
+    demoStates.set(userId, state);
+  }
+  return state;
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -37,8 +69,12 @@ export const appRouter = router({
     }),
   }),
   peoplecore: router({
-    snapshot: publicProcedure.input(z.object({ role: roleSchema.optional() }).optional()).query(({ input }) => ({
-      viewerRole: input?.role ?? "HR officer",
+    snapshot: protectedProcedure.input(z.object({ role: roleSchema.optional() }).optional()).query(({ input, ctx }) => {
+      const role = resolveRole(ctx.user.role, input?.role);
+      const canSeePayroll = PAYROLL_ROLES.includes(role);
+      const { leaveApproved, attendanceReviewed, payrollOpened } = getDemoState(ctx.user.id);
+      return {
+      viewerRole: role,
       employees,
       metrics: {
         headcount: 248,
@@ -82,23 +118,29 @@ export const appRouter = router({
         id: "PAY-2024-09",
         period: "01–30 Sep 2024",
         employees: 248,
-        gross: "₹1,84,26,500",
+        gross: canSeePayroll ? "₹1,84,26,500" : "Restricted",
         exceptions: 4,
         updated: "10 minutes ago",
       },
       audit: auditSeed.map(item => ({ ...item }))
-    })),
-    action: publicProcedure.input(z.object({ action: actionSchema, role: roleSchema.optional(), query: z.string().optional() })).mutation(({ input }) => {
+      };
+    }),
+    action: protectedProcedure.input(z.object({ action: actionSchema, role: roleSchema.optional(), query: z.string().optional() })).mutation(({ input, ctx }) => {
+      const role = resolveRole(ctx.user.role, input.role);
+      if (!ACTION_ROLES[input.action].includes(role)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: `The ${role} role cannot perform ${input.action}.` });
+      }
+      const state = getDemoState(ctx.user.id);
       if (input.action === "approveLeave") {
-        leaveApproved = true;
+        state.leaveApproved = true;
         return { kind: "toast", message: "Leave request approved and balance updated.", state: "Approved" as const };
       }
       if (input.action === "reviewAttendance") {
-        attendanceReviewed = true;
+        state.attendanceReviewed = true;
         return { kind: "toast", message: "Attendance exception marked for HR review.", state: "Reviewed" as const };
       }
       if (input.action === "openPayroll") {
-        payrollOpened = true;
+        state.payrollOpened = true;
         return { kind: "toast", message: "September payroll run opened for review.", state: "Review opened" as const };
       }
       const normalized = (input.query ?? "").toLowerCase();

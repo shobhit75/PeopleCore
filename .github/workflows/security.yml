@@ -3,10 +3,12 @@ on:
   push:
     paths:
       - "platform-core/**"
+      - "peoplecore-original/**"
       - ".github/workflows/security.yml"
   pull_request:
     paths:
       - "platform-core/**"
+      - "peoplecore-original/**"
       - ".github/workflows/security.yml"
   workflow_dispatch:
     inputs:
@@ -37,6 +39,12 @@ jobs:
           path: ./platform-core
           format: cyclonedx-json
           artifact-name: peoplecore-platform-core-sbom
+      - name: Generate application SBOM (pnpm lockfile)
+        uses: anchore/sbom-action@v0
+        with:
+          path: ./peoplecore-original
+          format: cyclonedx-json
+          artifact-name: peoplecore-app-sbom
   dast-staging:
     name: Optional staging DAST
     if: github.event_name == 'workflow_dispatch' && inputs.target_url != ''
@@ -60,12 +68,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Scan source and configuration
+      - name: Scan platform-core source and configuration
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: ./platform-core
           scanners: vuln,misconfig,secret
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: Scan application dependencies and secrets
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: ./peoplecore-original
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
           format: table
           exit-code: "1"
           ignore-unfixed: true

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseInr, formatInr, calculatePayroll, canAccess, projectEmployee, approveLeave, dispatchOutboxBatch, CircuitBreaker, runSaga, filterAuthorizedChunks, rerankByQueryOverlap, evaluateRetrieval, validateEmployeeBatch, createLineageRecord, createLogger } from "../src/index.mjs";
+import { deterministicUuid, parseInr, formatInr, calculatePayroll, canAccess, projectEmployee, approveLeave, dispatchOutboxBatch, CircuitBreaker, runSaga, filterAuthorizedChunks, rerankByQueryOverlap, evaluateRetrieval, validateEmployeeBatch, createLineageRecord, createLogger } from "../src/index.mjs";
 
 test("money parses exact paise and rejects invalid input", () => {
   assert.equal(parseInr("184265.50"), 18426550n);
@@ -18,16 +18,51 @@ test("authorization is scoped to direct reports and salary is redacted", () => {
   assert.equal(canAccess({ actor: manager, action: "leave:approve:team", resource: { employeeId: "e2" } }), false);
   assert.deepEqual(projectEmployee({ id: "e1", salaryPaise: 500n, bankAccount: "x" }), { id: "e1" });
 });
-test("leave command saves approval and appends one event on idempotent retry", async () => {
-  const rows = new Map([["l1", { id: "l1", employeeId: "e1", status: "pending" }]]), events = [], seen = new Map();
+function leavePorts() {
+  const rows = new Map([["l1", { id: "l1", tenantId: "t1", employeeId: "e1", status: "pending" }]]), events = [], seen = new Map();
   const ports = {
-    idempotency: { run: async (key, fn) => { if (seen.has(key)) return seen.get(key); const value = await fn(); seen.set(key, value); return value; } },
+    idempotency: {
+      run: async (key, fn, { requestSha256 }) => {
+        const hit = seen.get(key);
+        if (hit) {
+          if (hit.requestSha256 !== requestSha256) throw Object.assign(new Error("Idempotency key reused with a different request"), { code: "IDEMPOTENCY_KEY_REUSED" });
+          return hit.value;
+        }
+        const value = await fn();
+        seen.set(key, { requestSha256, value });
+        return value;
+      },
+    },
     transaction: { run: fn => fn({ leaveRequests: { getForUpdate: async id => rows.get(id), save: async row => rows.set(row.id, row) }, outbox: { append: async event => events.push(event) } }) },
   };
-  const command = { actor: { id: "m1", role: "manager", directReportIds: ["e1"] }, requestId: "l1", employeeId: "e1", idempotencyKey: "req-1" };
-  assert.equal((await approveLeave(command, ports)).status, "approved");
-  await approveLeave(command, ports);
+  return { ports, events };
+}
+const leaveCommand = { actor: { id: "m1", role: "manager", directReportIds: ["e1"] }, requestId: "l1", employeeId: "e1", idempotencyKey: "req-1" };
+
+test("leave command saves approval and appends one event on idempotent retry", async () => {
+  const { ports, events } = leavePorts();
+  assert.equal((await approveLeave(leaveCommand, ports)).status, "approved");
+  await approveLeave(leaveCommand, ports);
   assert.equal(events.length, 1);
+});
+test("leave approval event matches the outbox_events schema shape", async () => {
+  const { ports, events } = leavePorts();
+  await approveLeave(leaveCommand, ports);
+  const [event] = events;
+  assert.match(event.eventId, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(event.tenantId, "t1");
+  assert.equal(event.aggregateType, "leave_request");
+  assert.equal(event.eventType, "peoplecore.leave.approved");
+});
+test("reusing an idempotency key with a different request is rejected", async () => {
+  const { ports } = leavePorts();
+  await approveLeave(leaveCommand, ports);
+  await assert.rejects(() => approveLeave({ ...leaveCommand, note: "different note" }, ports), { code: "IDEMPOTENCY_KEY_REUSED" });
+});
+test("deterministicUuid is stable and input-sensitive", () => {
+  assert.equal(deterministicUuid("a"), deterministicUuid("a"));
+  assert.notEqual(deterministicUuid("a"), deterministicUuid("b"));
+  assert.throws(() => deterministicUuid(""));
 });
 test("outbox sends successful event and dead-letters exhausted retries", async () => {
   const store = { claimPending: async () => [{ eventId: "ok", attempts: 0 }, { eventId: "bad", attempts: 7 }], markDelivered: async () => {}, markFailed: async () => {}, moveToDeadLetter: async () => {} };

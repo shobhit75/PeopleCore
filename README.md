@@ -4,7 +4,7 @@ PeopleCore is an HRMS / workforce-management learning project for employee lifec
 
 ## Repository contents
 
-- `peoplecore.zip` — original application source archive.
+- `peoplecore-original/` — the original application source (React/Vite, Express, tRPC, Drizzle). The source archive was removed from this branch; it remains available in `main` history as `peoplecore.zip`.
 - `docs/skills-roadmap.md` — complete required and complementary engineering skill roadmap.
 - `docs/baseline-audit.md` — static audit of the source archive and prioritized implementation gaps.
 
@@ -22,7 +22,7 @@ PeopleCore is an HRMS / workforce-management learning project for employee lifec
 
 1. Read [the skills roadmap](docs/skills-roadmap.md).
 2. Read [the ZIP baseline audit](docs/baseline-audit.md).
-3. Extract `peoplecore.zip` and follow the commands in its internal README.
+3. Follow the commands in `peoplecore-original/README.md` to run the application.
 4. Treat demo data and simulated state transitions as demos until replaced by persistent, authorized domain services.
 
 ## Assessment integrity

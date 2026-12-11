@@ -21,8 +21,10 @@ CREATE TABLE leave_requests (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, employee_id uuid NOT NULL,
  leave_type text NOT NULL, starts_on date NOT NULL, ends_on date NOT NULL,
  status text NOT NULL CHECK (status IN ('pending','approved','rejected','cancelled')),
- idempotency_key text NOT NULL, approved_by uuid, created_at timestamptz NOT NULL DEFAULT now(),
+ idempotency_key text NOT NULL, approved_by uuid, approved_at timestamptz, approval_note text NOT NULL DEFAULT '',
+ created_at timestamptz NOT NULL DEFAULT now(),
  updated_at timestamptz NOT NULL DEFAULT now(), CHECK (ends_on >= starts_on), UNIQUE (tenant_id, idempotency_key),
+ CHECK (status <> 'approved' OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)),
  FOREIGN KEY (tenant_id, employee_id) REFERENCES employees(tenant_id, id),
  FOREIGN KEY (tenant_id, approved_by) REFERENCES employees(tenant_id, id)
 );
