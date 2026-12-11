@@ -1,0 +1,89 @@
+name: Security Checks
+on:
+  push:
+    paths:
+      - "platform-core/**"
+      - "peoplecore-original/**"
+      - ".github/workflows/security.yml"
+  pull_request:
+    paths:
+      - "platform-core/**"
+      - "peoplecore-original/**"
+      - ".github/workflows/security.yml"
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Authorized staging URL for DAST"
+        required: false
+        type: string
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  codeql:
+    name: CodeQL static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3
+  sbom:
+    name: Generate source SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anchore/sbom-action@v0
+        with:
+          path: ./platform-core
+          format: cyclonedx-json
+          artifact-name: peoplecore-platform-core-sbom
+      - name: Generate application SBOM (pnpm lockfile)
+        uses: anchore/sbom-action@v0
+        with:
+          path: ./peoplecore-original
+          format: cyclonedx-json
+          artifact-name: peoplecore-app-sbom
+  dast-staging:
+    name: Optional staging DAST
+    if: github.event_name == 'workflow_dispatch' && inputs.target_url != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate target URL
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+        run: |
+          case "$TARGET_URL" in
+            https://*) echo "HTTPS staging target accepted." ;;
+            *) echo "Provide an authorized HTTPS staging URL."; exit 1 ;;
+          esac
+      - name: Run OWASP ZAP baseline against staging
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ inputs.target_url }}
+
+  dependency-scan:
+    name: Trivy filesystem and dependency scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan platform-core source and configuration
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: ./platform-core
+          scanners: vuln,misconfig,secret
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: Scan application dependencies and secrets
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: ./peoplecore-original
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true

@@ -1,0 +1,41 @@
+name: PeopleCore application checks
+
+on:
+  push:
+    branches:
+      - feature/peoplecore-advanced-foundations
+    paths:
+      - peoplecore-original/**
+      - .github/workflows/peoplecore-app.yml
+  pull_request:
+    paths:
+      - peoplecore-original/**
+      - .github/workflows/peoplecore-app.yml
+
+permissions:
+  contents: read
+
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: peoplecore-original
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: peoplecore-original/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm check
+      - name: Unit and integration tests
+        run: pnpm test
+      - name: Production build
+        run: pnpm build
